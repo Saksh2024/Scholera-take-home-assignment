@@ -5,6 +5,20 @@ These feed REPORT.md and the demo video.
 
 Tags: **[problem]** = something in the export looks wrong. **[rule case]** = correct data the syllabus tells us how to handle.
 
+## Data reference (what each table holds)
+
+Same data in `gradebook.duckdb` and the CSVs. All times UTC. Full text in `data/SCHEMA.md`.
+
+| Table | One row is... | Columns | Notes |
+|---|---|---|---|
+| students | one account | student_id, name, email | includes 2 test accounts (s9001, s9002) |
+| enrollments | one student's enrollment | student_id, course_id, section (A/B/C), status (active/dropped), enrolled_at, dropped_at | 52 rows: 2 test, 47 active, 3 dropped |
+| assessments | one quiz, assignment or the midterm | assessment_id, title, category, due_at, points_possible | 11 rows; quizzes 10 pts, midterm 50, assignments 100; quiz6 and hw4 are due after the export |
+| questions | one question on a quiz or the midterm | question_id, assessment_id, number, topic, kind (multiple_choice/written), points, answer_key | assignments have NO questions (graded as a whole); question points add up to points_possible for every quiz and the midterm |
+| responses | one answer to one question | response_id, student_id, question_id, answer, submitted_at, score, graded_at | 1731 rows; all answers of one sitting share submitted_at; score and graded_at empty until graded; 6 midterm rows are stale regrade duplicates |
+| assignment_submissions | one submission of one assignment | submission_id, student_id, assessment_id, submitted_at, score, graded_at | 146 rows, one per student and assignment (hw1 51, hw2 48, hw3 47); score and graded_at empty until graded |
+| regrades | one regrade event | regrade_id, student_id, question_id, old_score, new_score, requested_at, regraded_at, reason | log only; the new score is also in responses |
+
 ## Assignments (explore.py)
 
 - [rule case] Upcoming: hw4 (due 2026-12-04) is after the export time (2026-11-20 12:00 UTC). 0 submissions. Not missing, must not count as 0. Quiz 6 (due 2026-11-27) is the same.

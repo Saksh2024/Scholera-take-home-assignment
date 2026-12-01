@@ -205,3 +205,61 @@ show("check: s1004 item status", """
     SELECT assessment_id, category, points_earned, points_possible, status
     FROM item_status WHERE student_id = 's1004' ORDER BY due_at
 """)
+
+
+# ---- Step 5: late penalty and final item score ----
+# item_status: one row per in-scope student x assessment, with due_at, submitted_at, points and status.
+# Penalty = LATE_PCT_PER_DAY of the item's POSSIBLE points per day late, capped at LATE_CAP.
+# Any part of a day counts as a full day, so days_late = ceil(hours late / 24).
+# Final points: counted -> earned minus penalty (never below 0); missing_zero -> 0;
+# excluded_ungraded and upcoming -> NULL (they do not count yet).
+con.execute(f"""
+    CREATE TEMP VIEW item_final AS
+    WITH late AS (
+        SELECT
+            *,
+            CASE WHEN submitted_at > due_at
+                 THEN CAST(CEIL(EXTRACT(EPOCH FROM (submitted_at - due_at)) / 86400.0) AS INTEGER)
+                 ELSE 0 END AS days_late
+        FROM item_status
+    ),
+    pen AS (
+        SELECT
+            *,
+            LEAST(days_late * {LATE_PCT_PER_DAY}, {LATE_CAP}) AS penalty_pct
+        FROM late
+    )
+    SELECT
+        *,
+        ROUND(penalty_pct * points_possible, 4) AS penalty_points,
+        CASE
+            WHEN status = 'counted'      THEN GREATEST(points_earned - ROUND(penalty_pct * points_possible, 4), 0)
+            WHEN status = 'missing_zero' THEN 0
+            ELSE NULL
+        END AS final_points
+    FROM pen
+""")
+
+show("check: late items (expect 19 rows: 13 assignments + 6 quizzes; max 4 days)", """
+    SELECT student_id, assessment_id, status, days_late, penalty_pct, points_earned, penalty_points, final_points
+    FROM item_final WHERE days_late > 0 ORDER BY assessment_id, student_id
+""")
+
+show("check: late items by days late", """
+    SELECT days_late, COUNT(*) AS n_items FROM item_final WHERE days_late > 0 GROUP BY days_late ORDER BY days_late
+""")
+
+show("check: final_points outside 0..points_possible (expect none)", """
+    SELECT student_id, assessment_id, final_points, points_possible FROM item_final
+    WHERE final_points < 0 OR final_points > points_possible
+""")
+
+show("check: final_points NULL by status (expect only excluded_ungraded and upcoming)", """
+    SELECT status, COUNT(*) AS n_items, COUNT(final_points) AS n_with_final_points
+    FROM item_final GROUP BY status ORDER BY status
+""")
+
+show("check: s1004 final items", """
+    SELECT assessment_id, status, days_late, points_earned, penalty_points, final_points, points_possible
+    FROM item_final WHERE student_id = 's1004' ORDER BY due_at
+""")

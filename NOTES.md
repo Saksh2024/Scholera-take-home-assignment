@@ -71,6 +71,12 @@ Population: 52 enrolled = 2 test + 50 real; of the 50 real, 47 active and 3 drop
 ## Decisions I made
 
 - "Real" student: not a test account (`s9%`), and either still active, or the item was due before the student's `dropped_at`. Dropped students' pre-drop work counts as real data; items due after the drop are not missing work for them.
+- Quiz drop ties: 18 students have their lowest quiz tied with the next lowest (e.g. s1002 quiz2 and quiz3 both 60%). Every quiz is out of 10 points, so tied quizzes are worth the same points and the choice cannot change a grade. Decision: drop the one due earlier, so the later score is kept, and the result is the same every run.
+- Late penalty and the drop interact: s1004's quiz3 is 4 days late (10 becomes 6), but it is the lowest quiz so it is the one dropped. The penalty has no effect on s1004's grade, while the hw2 penalty (64 becomes 54) does.
+- Missing quizzes are dropped when they are the lowest: s1012 quiz5, s1026 quiz2, s1033 quiz3, s1039 quiz2 (4 students). Missing one quiz cost them nothing.
+- Who is in the numbers: two switches at the top of `grades.py`, both False by default. `INCLUDE_TEST_ACCOUNTS` makes test accounts (s9001, s9002) get a grade and count in class statistics; with it on, 49 students are graded instead of 47 and the mean grade moves from 76.03 to 76.9. `STATS_INCLUDE_DROPPED_STUDENTS` adds dropped students' work to class statistics only (dropped students never get a grade, per the syllabus; their work counts only if due before `dropped_at`). Effect on the hw1 average: 80.4 (graded students only), 81.2 (plus test accounts), 78.1 (plus dropped), 79.0 (everyone).
+- Test accounts and dropped students did real submissions: s9001 and s9002 submitted quiz1-5, the midterm and hw1-3, all graded, 100/100 on every assignment, all timestamps 23:59. s1100, s1101, s1102 dropped on 12, 13 and 14 Oct; they have only quiz1-3 work (s1101 has no quiz1) and hw1 (scores 43, 42, 44), nothing after the drop.
+- Ungraded work is left out of grades by the syllabus rule (no switch); in statistics it is skipped because its score is empty.
 
 ## Still to explore (use data_checks.py)
 

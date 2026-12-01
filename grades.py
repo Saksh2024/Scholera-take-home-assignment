@@ -226,17 +226,18 @@ con.execute(f"""
     pen AS (
         SELECT
             *,
-            LEAST(days_late * {LATE_PCT_PER_DAY}, {LATE_CAP}) AS penalty_pct
+            CASE WHEN submitted_at IS NULL THEN NULL
+                 ELSE CAST(LEAST(days_late * {LATE_PCT_PER_DAY}, {LATE_CAP}) AS DOUBLE) END AS penalty_pct
         FROM late
     )
     SELECT
         *,
-        ROUND(penalty_pct * points_possible, 4) AS penalty_points,
-        CASE
+        CAST(ROUND(penalty_pct * points_possible, 4) AS DOUBLE) AS penalty_points,
+        CAST(CASE
             WHEN status = 'counted'      THEN GREATEST(points_earned - ROUND(penalty_pct * points_possible, 4), 0)
             WHEN status = 'missing_zero' THEN 0
             ELSE NULL
-        END AS final_points
+        END AS DOUBLE) AS final_points
     FROM pen
 """)
 

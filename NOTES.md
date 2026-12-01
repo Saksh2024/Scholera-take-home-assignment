@@ -21,13 +21,44 @@ Tags: **[problem]** = something in the export looks wrong. **[rule case]** = cor
 - Lesson for queries: show `points_possible` and days late next to `earned`, otherwise a late full-marks quiz is easy to miss.
 - Per-quiz student counts (for example Quiz 1 = 51) are higher than the number of active students because they include dropped students and test accounts.
 
+## Midterm and regrades
+
+- [problem] Duplicate rows in `responses` from regrades: 6 (student, question) pairs appear twice, all on the midterm (s1004 q7, s1011 q9, s1013 q8, s1028 q10, s1036 q8, s1039 q7). The export kept the old row (graded 2026-10-25 23:59) and added a new row (graded 2026-11-03 or 11-04). The `regrades` log matches exactly: old_score and new_score equal the two stored rows for all 6 regrades. A plain `SUM(score)` double-counts the question. Example: s1004's midterm sums to 41 over 11 rows, but the correct total is 37, because the old score of 4 on q7 must be ignored. Rule: per (student, question), keep the row with the latest `graded_at` (syllabus step 1).
+- [rule case] Ungraded midterm: `midterm_q9` (written) has no score for s1001, s1009, s1012, s1027, s1028. The whole midterm is excluded for these 5 students until it is graded (syllabus step 4), not counted as 0.
+- [problem, to confirm] `quiz3_q4` (trees): the answer key says B, but 40 of 51 students chose C, and only the 9 who chose B got credit (18% correct, versus 60-80% for most questions). The key may be wrong. Do not edit the data; report it and show how grades change if C were accepted.
+
+## Topics: quizzes, midterm objective, midterm subjective (for the professor page)
+
+Method: latest regrade row only, graded answers only, test accounts excluded. Includes dropped students' answers from before they left. Run with `python explore.py quizzes topic`, `midterm topic`, `compare`.
+
+**Structure.** Quizzes: 6 quizzes x 5 multiple-choice questions x 2 points = 60 points. Midterm: 10 questions x 5 points = 50 points, of which 6 objective (multiple choice, 30 points, 60%) and 4 subjective (written, 20 points, 40%).
+
+**Weightage.**
+- [finding] The midterm tests only 6 of the 9 topics. Big-O, heaps and sorting have no midterm questions, although they are 13.3%, 10% and 10% of the quiz points.
+- [finding] Trees is the lightest quiz topic (2 questions, 4 points, 6.7%, quiz 3 only) but is 20% of the midterm (one objective and one written question). Stacks and queues (quiz 10%, midterm 20%), linked lists and recursion (quiz 13.3%, midterm 20%) are also weighted more on the midterm than on the quizzes.
+- [finding] Arrays and hashing have a single midterm question each (5 points, 10%), so each is a thin read on that topic.
+- [rule case] Sorting and most of heaps are on quiz 6, which is not due until 2026-11-27, so sorting has no scores yet and heaps has only one scored quiz question.
+
+**Same topic scored differently.**
+- [finding] Recursion is the weakest topic everywhere: quizzes 63.6%, midterm 57.5% (objective 60.9%, written 53.7%). The written figure is based on 41 of 46 answers because 5 `midterm_q9` answers are not graded yet, so it can still change.
+- [finding] Written questions score below the objective ones on the same topic in all four topics that have both: recursion 53.7 vs 60.9, trees 74.3 vs 78.3, linked lists 80.9 vs 82.6, stacks and queues 80.0 vs 80.4. Overall objective 76.8% vs written 72.7%.
+- [problem, tied to the possible wrong key] Trees looks very weak on the quizzes (52.0%) but fine on the midterm (76.3%, a gap of -24.3 points). The quiz figure is only two questions: `quiz3_q5` at 85.7% and `quiz3_q4` at 18.4%, where the key may be wrong (see above). `quiz3_q4` is the only multiple-choice question out of 31 (25 quiz + 6 midterm) where a majority chose a wrong answer. Do not tell the professor that students are weak on trees without this caveat.
+- [finding] Linked lists: quizzes 74.0%, midterm 81.7%, and stacks and queues: quizzes 74.1%, midterm 80.2%. Students scored about 6-8 points higher on the midterm than on the quizzes for those topics, while recursion is the only topic with a notable drop on the midterm (57.5% vs 63.6%, 6.1 points lower). Hashing is also lower on the midterm, but only by 1.5 points.
+- Hashing (81.9 quiz, 80.4 midterm) and arrays (76.7 quiz, 78.3 midterm) are consistent.
+
+## Naming used in queries (counts are numbers of students)
+
+- `n_total` = all enrollment rows. `n_test` = test accounts (id `s9%`). `n_real` = `n_total - n_test`.
+- `n_real_active` = active among real. `n_real_dropped` = dropped among real.
+- In the expected-vs-submitted tables, per assessment: `n_real_active`, `n_dropped_after_due` (dropped students who left AFTER the due date; those who left before it are not counted), `n_expected` (= the two added), then `n_real_active_submitted`, `n_dropped_submitted`, `n_test_submitted`, `n_other_submitted` (should be 0), `reconciles`, and `n_missing` (= expected minus real active and dropped submitted; `upcoming` if not due yet).
+
+Population: 52 enrolled = 2 test + 50 real; of the 50 real, 47 active and 3 dropped.
+
 ## Decisions I made
 
 - "Real" student: not a test account (`s9%`), and either still active, or the item was due before the student's `dropped_at`. Dropped students' pre-drop work counts as real data; items due after the drop are not missing work for them.
 
 ## Still to explore (use data_checks.py)
 
-- [ ] Quizzes: ungraded, late, missing (data_checks.py lists them)
-- [ ] Midterm: duplicated rows from regrades, ungraded written answers
-- [ ] Multiple-choice answer keys that look wrong
-- [ ] Section sizes (section C is very small)
+- [ ] Quizzes: late and missing (data_checks.py lists them; add to notes)
+- [ ] Section sizes (section C has 3 students, very small)

@@ -133,3 +133,75 @@ show("check: assignments rows per assessment", """
     SELECT assessment_id, COUNT(*) AS n_students_with_submission
     FROM assignment_items GROUP BY assessment_id ORDER BY assessment_id
 """)
+
+
+# ---- Step 4: one row per in-scope student x assessment, with a status ----
+# enrollments: one row per student (status active/dropped). assessments: 11 rows with due_at.
+# sitting_items + assignment_items: only the items a student actually submitted.
+
+# Who gets a grade: active and not a test account (s9...). Dropped students get no grade.
+con.execute("""
+    CREATE TEMP VIEW in_scope_students AS
+    SELECT student_id
+    FROM enrollments
+    WHERE status = 'active' AND student_id NOT LIKE 's9%'
+""")
+
+# Everything that was submitted, quizzes + midterm + assignments, same columns.
+con.execute("""
+    CREATE TEMP VIEW all_items AS
+    SELECT * FROM sitting_items
+    UNION ALL
+    SELECT * FROM assignment_items
+""")
+
+# Every student x every assessment, with what happened to it as of the export time.
+con.execute(f"""
+    CREATE TEMP VIEW item_status AS
+    SELECT
+        s.student_id,
+        a.assessment_id,
+        a.category,
+        a.due_at,
+        i.points_earned,
+        a.points_possible,
+        i.submitted_at,
+        CASE
+            WHEN i.student_id IS NOT NULL AND i.n_ungraded > 0 THEN 'excluded_ungraded'
+            WHEN i.student_id IS NOT NULL                      THEN 'counted'
+            WHEN a.due_at <= TIMESTAMP '{EXPORT_TIME}'         THEN 'missing_zero'
+            ELSE 'upcoming'
+        END AS status
+    FROM in_scope_students s
+    CROSS JOIN assessments a
+    LEFT JOIN all_items i
+        ON i.student_id = s.student_id AND i.assessment_id = a.assessment_id
+""")
+
+show("check: in-scope students (expect 47)", """
+    SELECT COUNT(*) AS n_in_scope_students FROM in_scope_students
+""")
+
+show("check: item status counts (expect counted 402, excluded_ungraded 12, missing_zero 9, upcoming 94)", """
+    SELECT status, COUNT(*) AS n_items FROM item_status GROUP BY status ORDER BY status
+""")
+
+show("check: missing work (expect 9)", """
+    SELECT student_id, assessment_id, due_at FROM item_status
+    WHERE status = 'missing_zero' ORDER BY assessment_id, student_id
+""")
+
+show("check: duplicate student+assessment rows in item_status (expect none)", """
+    SELECT student_id, assessment_id, COUNT(*) AS n_rows
+    FROM item_status GROUP BY student_id, assessment_id HAVING COUNT(*) > 1
+""")
+
+show("check: submitted items from students outside the grade population (info only)", """
+    SELECT COUNT(*) AS n_items_not_in_scope
+    FROM all_items WHERE student_id NOT IN (SELECT student_id FROM in_scope_students)
+""")
+
+show("check: s1004 item status", """
+    SELECT assessment_id, category, points_earned, points_possible, status
+    FROM item_status WHERE student_id = 's1004' ORDER BY due_at
+""")

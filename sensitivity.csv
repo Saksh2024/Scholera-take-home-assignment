@@ -1,0 +1,5 @@
+scenario,description,n_students_changed,max_abs_change,mean_change_of_changed,mean_class_grade_before,mean_class_grade_after,biggest_moves
+late_penalty_off,No late penalty (LATE_PCT_PER_DAY = 0),15,6.0,2.2,76.03,76.73,s1034 +6.00; s1041 +4.50; s1008 +4.00
+regrades_ignored,Keep the original score of the 6 regraded midterm answers,5,0.6,-0.6,76.03,75.96,s1013 -0.60; s1039 -0.60; s1004 -0.60
+quiz3_q4_accepts_C,Answer key of quiz3_q4 changed from B to also accept C,27,2.15,1.57,76.03,76.93,s1012 +2.15; s1001 +2.14; s1009 +2.14
+ungraded_counted_as_zero,Ungraded work counted as 0 instead of left out (against rule 4),12,11.53,-6.3,76.03,74.42,s1040 -11.53; s1019 -10.93; s1034 -9.20

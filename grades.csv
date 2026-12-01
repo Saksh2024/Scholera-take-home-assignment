@@ -1,0 +1,48 @@
+student_id,name,section,grade,quiz_pct,assignment_pct,midterm_pct,quiz_points_earned,quiz_points_possible,assignment_points_earned,assignment_points_possible,midterm_points_earned,midterm_points_possible,quizzes_counted,quiz_dropped,items_late,items_missing,items_excluded_ungraded,ungraded_items,needs_check,items_upcoming,notes
+s1001,Leo Rossi,A,90.38,90.0,90.67,,36.0,40,272.0,300,,,4,quiz5,0,0,1,midterm,true,2,"midterm not fully graded yet, left out, so this grade is provisional; no midterm counts yet, other weights scaled up to 100%"
+s1002,Kwame Menon,A,77.03,85.0,82.33,62.0,34.0,40,247.0,300,31.0,50,4,quiz2,1,0,0,,false,2,"hw2 1d late, -10 of 100 pts"
+s1003,Zara Byrne,A,85.57,95.0,82.67,80.0,38.0,40,248.0,300,40.0,50,4,quiz3,1,0,0,,false,2,"hw2 1d late, -10 of 100 pts"
+s1004,Kai Ramirez,A,73.27,80.0,67.67,74.0,32.0,40,203.0,300,37.0,50,4,quiz3,2,0,0,,false,2,"quiz3 4d late, -4 of 10 pts (this is the dropped quiz); hw2 1d late, -10 of 100 pts"
+s1005,Diego Brooks,A,80.4,100.0,57.0,92.0,40.0,40,171.0,300,46.0,50,4,quiz3,0,1,0,,false,2,"hw3 missing, counted as 0"
+s1006,Grace Mensah,A,93.4,100.0,88.0,94.0,40.0,40,264.0,300,47.0,50,4,quiz3,0,0,0,,false,2,
+s1007,Lena Costa,A,87.27,80.0,93.67,86.0,32.0,40,281.0,300,43.0,50,4,quiz3,0,0,0,,false,2,
+s1008,Yuki Khan,A,68.33,60.0,73.33,70.0,24.0,40,220.0,300,35.0,50,4,quiz2,1,0,0,,false,2,"hw2 3d late, -30 of 100 pts"
+s1009,Mateo Kim,A,88.24,85.0,90.67,,34.0,40,272.0,300,,,4,quiz2,1,0,1,midterm,true,2,"midterm not fully graded yet, left out, so this grade is provisional; quiz4 2d late, -2 of 10 pts; no midterm counts yet, other weights scaled up to 100%"
+s1010,Daniel Liu,A,52.3,45.0,58.0,52.0,18.0,40,174.0,300,26.0,50,4,quiz1,0,0,0,,false,2,
+s1011,Samuel Farah,A,89.63,85.0,94.33,88.0,34.0,40,283.0,300,44.0,50,4,quiz5,0,0,0,,false,2,
+s1012,Aisha Fischer,A,72.71,75.0,71.0,,30.0,40,213.0,300,,,4,quiz5,0,1,1,midterm,true,2,"midterm not fully graded yet, left out, so this grade is provisional; quiz5 missing, counted as 0 (this is the dropped quiz); no midterm counts yet, other weights scaled up to 100%"
+s1013,Nia Haddad,A,73.95,92.5,42.0,98.0,37.0,40,84.0,200,49.0,50,4,quiz5,1,1,1,hw3,true,2,"quiz1 1d late, -1 of 10 pts; hw2 missing, counted as 0; hw3 not fully graded yet, left out, so this grade is provisional"
+s1014,Fatima Eze,A,83.7,85.0,81.0,86.0,34.0,40,243.0,300,43.0,50,4,quiz2,0,0,0,,false,2,
+s1015,Lucas Rahman,A,80.43,85.0,74.33,84.0,34.0,40,223.0,300,42.0,50,4,quiz3,0,0,0,,false,2,
+s1016,Elena Larsen,A,82.6,80.0,76.0,94.0,32.0,40,228.0,300,47.0,50,4,quiz3,0,0,0,,false,2,
+s1017,Ama Silva,A,55.97,65.0,56.67,46.0,26.0,40,170.0,300,23.0,50,4,quiz5,1,0,0,,false,2,"hw2 1d late, -10 of 100 pts"
+s1018,Dev Iyer,A,52.9,65.0,61.0,30.0,26.0,40,122.0,200,15.0,50,4,quiz4,0,0,1,hw3,true,2,"hw3 not fully graded yet, left out, so this grade is provisional"
+s1019,Tariq Chen,A,86.8,90.0,82.0,90.0,36.0,40,164.0,200,45.0,50,4,quiz5,0,0,1,hw3,true,2,"hw3 not fully graded yet, left out, so this grade is provisional"
+s1020,Ivan Nair,A,74.52,87.5,66.67,72.0,35.0,40,200.0,300,36.0,50,4,quiz2,1,1,0,,false,2,"hw1 missing, counted as 0; quiz4 1d late, -1 of 10 pts"
+s1021,Emma Cohen,A,63.07,60.0,73.67,52.0,24.0,40,221.0,300,26.0,50,4,quiz2,0,0,0,,false,2,
+s1022,Arjun Reid,A,63.17,75.0,41.67,80.0,30.0,40,125.0,300,40.0,50,4,quiz3,1,1,0,,false,2,"hw2 1d late, -10 of 100 pts; hw3 missing, counted as 0"
+s1023,Hana Moreau,A,75.93,80.0,77.33,70.0,32.0,40,232.0,300,35.0,50,4,quiz3,0,0,0,,false,2,
+s1024,Rosa Owusu,A,69.2,70.0,68.0,70.0,28.0,40,136.0,200,35.0,50,4,quiz4,0,0,1,hw3,true,2,"hw3 not fully graded yet, left out, so this grade is provisional"
+s1025,Jonah Weiss,B,65.53,80.0,69.33,46.0,32.0,40,208.0,300,23.0,50,4,quiz2,1,0,0,,false,2,"hw1 1d late, -10 of 100 pts"
+s1026,Ethan Tanaka,B,88.23,85.0,86.33,94.0,34.0,40,259.0,300,47.0,50,4,quiz2,0,1,0,,false,2,"quiz2 missing, counted as 0 (this is the dropped quiz)"
+s1027,Maya Sato,B,75.0,75.0,75.0,,30.0,40,225.0,300,,,4,quiz3,0,0,1,midterm,true,2,"midterm not fully graded yet, left out, so this grade is provisional; no midterm counts yet, other weights scaled up to 100%"
+s1028,Aarav Boateng,B,59.38,55.0,62.67,,22.0,40,188.0,300,,,4,quiz4,0,0,1,midterm,true,2,"midterm not fully graded yet, left out, so this grade is provisional; no midterm counts yet, other weights scaled up to 100%"
+s1029,Nora Bello,B,74.97,65.0,78.67,80.0,26.0,40,236.0,300,40.0,50,4,quiz2,1,0,0,,false,2,"hw3 1d late, -10 of 100 pts"
+s1030,Hugo Lopez,B,81.2,90.0,89.0,62.0,36.0,40,267.0,300,31.0,50,4,quiz2,0,0,0,,false,2,
+s1031,Chloe Novak,B,94.83,95.0,95.33,94.0,38.0,40,286.0,300,47.0,50,4,quiz3,1,0,0,,false,2,"hw3 1d late, -10 of 100 pts"
+s1032,Sofia Hoffman,B,88.13,90.0,91.33,82.0,36.0,40,274.0,300,41.0,50,4,quiz2,0,0,0,,false,2,
+s1033,Priya Asante,B,79.23,85.0,80.33,72.0,34.0,40,241.0,300,36.0,50,4,quiz3,0,1,0,,false,2,"quiz3 missing, counted as 0 (this is the dropped quiz)"
+s1034,Ana Duarte,B,73.5,75.0,69.0,78.0,30.0,40,138.0,200,39.0,50,4,quiz2,1,0,1,hw3,true,2,"hw1 3d late, -30 of 100 pts; hw3 not fully graded yet, left out, so this grade is provisional"
+s1035,Marcus Garcia,B,86.5,85.0,85.0,90.0,34.0,40,255.0,300,45.0,50,4,quiz1,1,0,0,,false,2,"hw3 2d late, -20 of 100 pts"
+s1036,Ines Quinn,B,76.1,75.0,74.0,80.0,30.0,40,222.0,300,40.0,50,4,quiz1,0,0,0,,false,2,
+s1037,Noah Dubois,B,88.5,95.0,81.0,92.0,38.0,40,243.0,300,46.0,50,4,quiz3,0,0,0,,false,2,
+s1038,Kofi Martin,B,64.9,65.0,64.0,66.0,26.0,40,192.0,300,33.0,50,4,quiz5,0,0,0,,false,2,
+s1039,Isabel Popov,B,69.67,60.0,82.67,62.0,24.0,40,248.0,300,31.0,50,4,quiz2,0,1,0,,false,2,"quiz2 missing, counted as 0 (this is the dropped quiz)"
+s1040,Omar Okafor,B,85.6,90.0,86.5,80.0,36.0,40,173.0,200,40.0,50,4,quiz3,0,0,1,hw3,true,2,"hw3 not fully graded yet, left out, so this grade is provisional"
+s1041,Sara Ito,B,62.9,55.0,65.0,68.0,22.0,40,130.0,200,34.0,50,4,quiz3,2,0,1,hw3,true,2,"quiz1 3d late, -3 of 10 pts; quiz2 3d late, -3 of 10 pts; hw3 not fully graded yet, left out, so this grade is provisional"
+s1042,Ravi Adeyemi,B,62.5,55.0,64.0,68.0,22.0,40,192.0,300,34.0,50,4,quiz5,0,0,0,,false,2,
+s1043,Amara Petrova,B,80.23,85.0,75.33,82.0,34.0,40,226.0,300,41.0,50,4,quiz3,0,0,0,,false,2,
+s1044,Owen Aziz,B,66.13,100.0,90.33,0.0,40.0,40,271.0,300,0.0,50,4,quiz3,0,1,0,,false,2,"midterm missing, counted as 0"
+s1045,Layla Vega,C,64.07,70.0,65.67,56.0,28.0,40,197.0,300,28.0,50,4,quiz2,0,0,0,,false,2,
+s1046,Ben Shah,C,73.17,75.0,75.67,68.0,30.0,40,227.0,300,34.0,50,4,quiz3,0,0,0,,false,2,
+s1047,Mei Walsh,C,92.23,95.0,93.33,88.0,38.0,40,280.0,300,44.0,50,4,quiz3,0,0,0,,false,2,

@@ -289,7 +289,7 @@ def build():
     o.append("## Does anything in the course look wrong?\n")
     o.append(f"1. **`quiz3_q4` answer key.** Of {q4_total} graded answers, {q4['B']} chose B (the key), {q4['C']} chose C, {q4['A']} A and "
              f"{q4['D']} D. It is {'the only' if len(plurality_wrong) == 1 else 'one of ' + str(len(plurality_wrong))} multiple-choice "
-             f"question{'s' if len(plurality_wrong) != 1 else ''} of {len(pick)} where most students picked a wrong answer. "
+             f"question{'s' if len(plurality_wrong) != 1 else ''} of {len(pick)} where most students picked an answer other than the key. That does not show the key is wrong, but it is worth checking. "
              f"If C were also accepted, {sens['quiz3_q4_accepts_C']['n_students_changed']} grades would rise (by up to "
              f"{sens['quiz3_q4_accepts_C']['max_abs_change']} points, {sens['quiz3_q4_accepts_C']['mean_change_of_changed']} on average) "
              "and trees would no longer be flagged. Grades, topic scores and the lists below all count the question as it stands (key B), "

@@ -17,13 +17,14 @@ HERE = Path(__file__).parent
 DB_PATH = HERE / "data" / "gradebook.duckdb"
 
 # ---- Definitions (also in NOTES.md and REPORT.md) ----
-MIN_QUESTIONS = 3             # a topic needs this many graded questions, or there is too little evidence
-STRUGGLING_BELOW = 0.70       # a topic is struggling if the class scores below this on graded answers
+MIN_QUESTIONS_SHARE = 0.5     # a topic needs this share of the course's average questions per topic (rounded up), or there is too little evidence
+STRUGGLING_BELOW = 0.70       # a topic is a whole-class problem if the class scores below this on graded answers
 FOCUS_FRACTION = 1 / 3        # the lowest third of topics are always listed, even above the line
-HELP_GRADE_BELOW = 60         # a student needs help if the current grade is below this ...
-HELP_TOPIC_BELOW = 0.60       # ... or if they score below this on ...
-HELP_MIN_TOPICS = 3           # ... at least this many topics
-SAFETY_NET_SHARE = 0.10       # at least this share of graded students is always listed
+HELP_GRADE_BELOW = 65         # needs help: current grade below this
+WEAK_TOPIC_BELOW = 0.60       # a student is weak in a topic below this score (also the ceiling for "comparable")
+WATCH_TOPIC_SHARE = 0.40      # watch list: grade at or above the line, but weak in at least this share of topics
+COMPARABLE_MARGIN = 0.10      # on a topic, comparable to the needs-help group = at or below its average there plus this
+SAFETY_NET_SHARE = 0.10       # at least this share of graded students is always listed as needing help
 # Questions whose answer key looks wrong (same list as student_view.py).
 SUSPECT_QUESTIONS = {"quiz3_q4"}
 
@@ -55,6 +56,8 @@ def build():
     names = dict(con.execute("SELECT student_id, name FROM students").fetchall())
     sections = dict(con.execute("SELECT student_id, section FROM enrollments").fetchall())
     all_topics = [r[0] for r in con.execute("SELECT DISTINCT topic FROM questions ORDER BY topic").fetchall()]
+    n_questions = con.execute("SELECT COUNT(*) FROM questions").fetchone()[0]    # every question in the course, quiz 6 included
+    MIN_QUESTIONS = math.ceil(round(MIN_QUESTIONS_SHARE * n_questions / len(all_topics), 9))
     topic_assess = defaultdict(set)
     for aid, topic in con.execute("SELECT assessment_id, topic FROM questions").fetchall():
         topic_assess[topic].add(aid)
@@ -94,28 +97,35 @@ def build():
             return "struggling"
         return "focus (above the line)" if t in focus else "ok"
 
-    # ---------- needs help (student level; suspect questions left out, as on the student page)
+    # ---------- needs help and watch list (student level). Every graded question counts, the suspect one included:
+    # whether its key is wrong is the professor's call. S has all graded questions, Sc leaves the suspect ones out,
+    # only to flag students whose place depends on them.
     S = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, set()]))
+    Sc = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, set()]))
     for sid, qid, topic, points, score, category, kind, aid, ans, key in rows:
-        if score is None or qid in SUSPECT_QUESTIONS:
+        if score is None:
             continue
-        d = S[sid][topic]
-        d[0] += score
-        d[1] += points
-        d[2].add(qid)
-    need = {}
-    for sid, g in grades.items():
-        reasons, weak = [], []
-        if float(g["grade"]) < HELP_GRADE_BELOW:
-            reasons.append(f"grade {float(g['grade']):.2f} is below {HELP_GRADE_BELOW}")
-        for t in eligible:
-            d = S[sid].get(t)
-            if d and len(d[2]) >= MIN_QUESTIONS and d[0] / d[1] < HELP_TOPIC_BELOW:
-                weak.append(t)
-        if len(weak) >= HELP_MIN_TOPICS:
-            reasons.append(f"below {int(HELP_TOPIC_BELOW * 100)}% on {len(weak)} topics")
-        if reasons:
-            need[sid] = (reasons, weak)
+        for store in (S,) + (() if qid in SUSPECT_QUESTIONS else (Sc,)):
+            d = store[sid][topic]
+            d[0] += score
+            d[1] += points
+            d[2].add(qid)
+
+    def evidence_topics(store, sid):      # topics where the class has enough questions and this student has enough too
+        return [t for t in eligible if store[sid].get(t) and len(store[sid][t][2]) >= MIN_QUESTIONS]
+
+    def topic_score(store, sid, t):
+        return store[sid][t][0] / store[sid][t][1]
+
+    def weak_topics(store, sid):
+        return [t for t in evidence_topics(store, sid) if topic_score(store, sid, t) < WEAK_TOPIC_BELOW]
+
+    def lagging(store, sid):              # weak in at least WATCH_TOPIC_SHARE of the topics they have evidence on
+        n = len(evidence_topics(store, sid))
+        return n > 0 and len(weak_topics(store, sid)) >= math.ceil(round(WATCH_TOPIC_SHARE * n, 9))
+
+    need = {sid: [f"grade {float(g['grade']):.2f} is below {HELP_GRADE_BELOW}"] for sid, g in grades.items()
+            if float(g["grade"]) < HELP_GRADE_BELOW}
     n_rule = len(need)
     n_net = math.ceil(SAFETY_NET_SHARE * n_students)
     added = []
@@ -124,10 +134,25 @@ def build():
             if len(need) >= n_net:
                 break
             if sid not in need:
-                need[sid] = (["lowest grades (safety net)"], [t for t in eligible if S[sid].get(t) and len(S[sid][t][2]) >= MIN_QUESTIONS
-                                                                 and S[sid][t][0] / S[sid][t][1] < HELP_TOPIC_BELOW])
+                need[sid] = ["lowest grades (safety net)"]
                 added.append(sid)
-    n_grade_rule = sum(1 for g in grades.values() if float(g["grade"]) < HELP_GRADE_BELOW)
+    watch = [sid for sid, g in grades.items() if sid not in need and lagging(S, sid)]
+    depends_on_suspect = [sid for sid in watch if not lagging(Sc, sid)]
+
+    # whole-class topics are handled for the class, not student by student
+    class_wide = list(struggling)
+    share_below = {t: sum(1 for sid in grades if t in evidence_topics(S, sid) and topic_score(S, sid, t) < WEAK_TOPIC_BELOW)
+                      / max(1, sum(1 for sid in grades if t in evidence_topics(S, sid))) for t in eligible}
+    # the needs-help group's pooled score on each topic, and the cutoff for "comparable"
+    group = {}
+    for t in eligible:
+        pts = sum(S[sid][t][0] for sid in need if t in evidence_topics(S, sid))
+        poss = sum(S[sid][t][1] for sid in need if t in evidence_topics(S, sid))
+        group[t] = pts / poss if poss else None
+    cutoff = {t: min(group[t] + COMPARABLE_MARGIN, WEAK_TOPIC_BELOW) for t in eligible if group[t] is not None}
+
+    def comparable(sid, t):
+        return t in cutoff and t in weak_topics(S, sid) and topic_score(S, sid, t) <= cutoff[t] + 1e-9
 
     # ---------- course checks
     # answer key check: for each multiple-choice question, which answer did most students pick?
@@ -197,7 +222,10 @@ def build():
         f"Struggling topics: {', '.join(struggling) if struggling else 'none'}"
         + (f"; focus list: {', '.join(focus)}." if focus else "."),
         f"**Answer key to check:** `quiz3_q4` (only {p(q4['B'] / q4_total, 0)} chose the key, B; {p(q4['C'] / q4_total, 0)} chose C).",
-        f"{n_rule} students need help under the definition below ({n_grade_rule} by grade alone).",
+        f"**{len(need)} students need help** (grade below {HELP_GRADE_BELOW}) and **{len(watch)} are on the watch list** "
+        f"(grade {HELP_GRADE_BELOW} or above, but weak in several topics)"
+        + (f"; of the watch list, {', '.join(depends_on_suspect)} only because `quiz3_q4` is counted." if depends_on_suspect else ".")
+        + (f" Whole-class topics, handled separately: {', '.join(class_wide)}." if class_wide else ""),
     ]
     o += [f"- {s}" for s in short]
     o.append("")
@@ -205,14 +233,21 @@ def build():
     # --- definitions
     o.append("## Definitions used\n")
     o.append(f"- **Evidence:** only graded answers count. A topic needs at least {MIN_QUESTIONS} graded questions, otherwise it is "
-             f"\"too little evidence\" (the course averages {statistics.mean(len(graded_q[t]) for t in all_topics if graded_q[t]):.1f} questions per assessed topic).")
+             f"\"too little evidence\" (the course has {n_questions} questions over {len(all_topics)} topics, {n_questions / len(all_topics):.1f} per topic).")
     o.append(f"- **Struggling topic:** the class scores below {int(STRUGGLING_BELOW * 100)}% on it. In addition the lowest third of topics "
              f"({n_focus} of {len(eligible)}) are always listed as a focus list, so there is something to act on even if every topic is above the line.")
-    o.append(f"- **Student who needs help:** the current grade is below {HELP_GRADE_BELOW}, or the student scores below "
-             f"{int(HELP_TOPIC_BELOW * 100)}% on at least {HELP_MIN_TOPICS} topics (topics with {MIN_QUESTIONS} or more of their graded questions; "
-             f"the suspect `quiz3_q4` is left out). The list always holds at least the lowest {int(SAFETY_NET_SHARE * 100)}% of students "
-             f"({n_net} of {n_students}): if fewer qualify, the lowest grades are added. "
-             "Missing work is not a separate rule: a missing item is already a 0, so it already lowers the current grade.\n")
+    o.append(f"- **Weak in a topic:** the student scores below {int(WEAK_TOPIC_BELOW * 100)}% on it, counting only topics where they have "
+             f"{MIN_QUESTIONS} or more graded questions. The suspect `quiz3_q4` is counted as scored; where it decides a place on a list, that is marked.")
+    o.append(f"- **Needs help:** the current grade is below {HELP_GRADE_BELOW}. The list always holds at least the lowest "
+             f"{int(SAFETY_NET_SHARE * 100)}% of students ({n_net} of {n_students}): if fewer qualify, the lowest grades are added. "
+             "Missing work is not a separate rule: a missing item is already a 0, so it already lowers the current grade.")
+    o.append(f"- **Watch list:** the grade is {HELP_GRADE_BELOW} or above, but the student is weak in at least {int(WATCH_TOPIC_SHARE * 100)}% of the topics "
+             "they have evidence on. They are not asked for individual attention in general; you decide topic by topic (see below).")
+    o.append(f"- **Comparable to the needs-help group:** on a topic, a score below {int(WEAK_TOPIC_BELOW * 100)}% (the hard ceiling) and at or below "
+             f"the needs-help group's average on that topic plus {int(COMPARABLE_MARGIN * 100)} points. A watch-list student who is comparable on a topic "
+             "is suggested for that topic's attention list.")
+    o.append("- **Whole-class topic:** the class scores below the struggling line (above). It is handled for the whole class, "
+             "so it does not get a student-by-student list.\n")
 
     # --- topics
     o.append("## Topics\n")
@@ -232,7 +267,7 @@ def build():
     for t in eligible:
         if T[t]["all"][1] != T[t]["clean"][1]:
             notes.append(f"- **{t}** is {p(score_of(t))} counting every graded question and {p(score_of(t, 'clean'))} without `quiz3_q4`. "
-                         "It stays flagged because the answer key is only probably wrong; if the key is fixed it should drop off the list.")
+                         "The question is counted as scored because only you can make the call on the key; if the key is changed, this topic should drop off the list.")
     for t in eligible:
         if pending_n[t]:
             lo = T[t]["all"][0] / (T[t]["all"][1] + pending[t])
@@ -257,7 +292,8 @@ def build():
              f"question{'s' if len(plurality_wrong) != 1 else ''} of {len(pick)} where most students picked a wrong answer. "
              f"If C were also accepted, {sens['quiz3_q4_accepts_C']['n_students_changed']} grades would rise (by up to "
              f"{sens['quiz3_q4_accepts_C']['max_abs_change']} points, {sens['quiz3_q4_accepts_C']['mean_change_of_changed']} on average) "
-             "and trees would no longer be flagged. Worth checking the key and the question wording.")
+             "and trees would no longer be flagged. Grades, topic scores and the lists below all count the question as it stands (key B), "
+             "since the call on the key is yours; please check the key and the question wording.")
     o.append(f"2. **The midterm skips {len(not_on_midterm)} of {len(all_topics)} topics** ({', '.join(not_on_midterm)}), so those are only "
              f"measured by quizzes. Trees is {p(trees_quiz / quiz_points)} of the quiz points so far but {p(trees_mid / mid_points, 0)} of the midterm, "
              "so the topic weighs very differently in the two.")
@@ -271,19 +307,57 @@ def build():
     o.append(f"5. **Late penalty.** It lowers {sens['late_penalty_off']['n_students_changed']} grades (up to "
              f"{sens['late_penalty_off']['max_abs_change']} points); nobody is near the 50% cap.")
     o.append(f"6. **{n_dropped} students dropped** in October, after scoring 42 to 44 on hw1 (class average there "
-             f"{t0['hw1'][1]}). They get no grade and are not in any figure above.\n")
+             f"{t0['hw1'][1]}). They get no grade and are not in any figure above.")
+    o.append(f"7. **Assignments have no topic data.** Each assignment has one score per student; the {n_questions} questions with topics are all on quizzes "
+             "and the midterm. Assignments are 40% of the grade, so the topic tables on this page cover only the quiz and midterm part of it and cannot show "
+             "a weakness that is in the homework. The grades are not affected; the topic and \"needs help\" views are. Getting the assignment question "
+             "breakdown would close this gap.\n")
 
     # --- needs help
+    mark = lambda sid: "*" if grades[sid]["needs_check"] == "true" else ""
+    fmt = lambda sid, ts: ", ".join(f"{t} {p(topic_score(S, sid, t), 0)}" for t in ts) if ts else "-"
     o.append("## Students who need help\n")
-    o.append(f"{n_rule} of {n_students} students meet the definition" +
-             (f"; {len(added)} more were added by the safety net." if added else f" (the safety net of {n_net} was not needed).") +
-             " Lowest grade first. A `*` marks a provisional grade. \"Missing\" is the number of items not handed in and counted as 0.\n")
-    o.append("| Student | Section | Grade | Why | Topics below 60% | Missing |\n|---|---|---|---|---|---|")
+    o.append(f"{len(need)} of {n_students} students" +
+             (f" ({n_rule} by grade, {len(added)} added by the safety net)." if added else f" (grade below {HELP_GRADE_BELOW}; the safety net of {n_net} was not needed).") +
+             " Lowest grade first. A `*` marks a provisional grade. \"Missing\" is the number of items not handed in and counted as 0. "
+             f"Weak topics are those below {int(WEAK_TOPIC_BELOW * 100)}% (score in brackets).\n")
+    o.append("| Student | Section | Grade | Why | Weak topics | Missing |\n|---|---|---|---|---|---|")
     for sid in sorted(need, key=lambda s: float(grades[s]["grade"])):
-        g = grades[sid]
-        reasons, weak = need[sid]
-        o.append(f"| {names[sid]} ({sid}) | {sections[sid]} | {float(g['grade']):.2f}{'*' if g['needs_check'] == 'true' else ''} | "
-                 f"{'; '.join(reasons)} | {', '.join(weak) if weak else '-'} | {g['items_missing']} |")
+        o.append(f"| {names[sid]} ({sid}) | {sections[sid]} | {float(grades[sid]['grade']):.2f}{mark(sid)} | {'; '.join(need[sid])} | "
+                 f"{fmt(sid, weak_topics(S, sid))} | {grades[sid]['items_missing']} |")
+    o.append("")
+
+    # --- watch list
+    o.append("## Watch list\n")
+    o.append(f"{len(watch)} students have a grade of {HELP_GRADE_BELOW} or more but are weak in at least {int(WATCH_TOPIC_SHARE * 100)}% of their topics. "
+             "\"Suggested topics\" are the weak topics where the score is comparable to the needs-help group's (and not a whole-class topic); "
+             "add the student to that topic's attention list if you agree.\n")
+    o.append("| Student | Section | Grade | Weak topics | Suggested topics | Missing |\n|---|---|---|---|---|---|")
+    for sid in sorted(watch, key=lambda s: float(grades[s]["grade"])):
+        wt = weak_topics(S, sid)
+        sug = [t for t in wt if t not in class_wide and comparable(sid, t)]
+        note = " (only with `quiz3_q4` counted)" if sid in depends_on_suspect else ""
+        o.append(f"| {names[sid]} ({sid}) | {sections[sid]} | {float(grades[sid]['grade']):.2f}{mark(sid)} | {fmt(sid, wt)}{note} | "
+                 f"{', '.join(sug) if sug else '-'} | {grades[sid]['items_missing']} |")
+    o.append("")
+
+    # --- topic by topic
+    o.append("## Topic by topic\n")
+    o.append("For each topic that is not a whole-class problem: the needs-help students who are weak in it, and the watch-list students "
+             "comparable to them. \"Comparable up to\" is the needs-help group's average on the topic plus "
+             f"{int(COMPARABLE_MARGIN * 100)} points, never above {int(WEAK_TOPIC_BELOW * 100)}%.\n")
+    o.append("| Topic | Needs-help group average | Comparable up to | Needs-help students weak here | Watch-list students comparable |\n|---|---|---|---|---|")
+    for t in sorted(eligible, key=lambda t: score_of(t)):
+        if t in class_wide or t not in cutoff:
+            continue
+        nl = sorted([sid for sid in need if t in weak_topics(S, sid)], key=lambda s: topic_score(S, s, t))
+        wl = sorted([sid for sid in watch if comparable(sid, t)], key=lambda s: topic_score(S, s, t))
+        o.append(f"| {t} | {p(group[t], 0)} | {p(cutoff[t], 0)} | {', '.join(f'{sid} ({p(topic_score(S, sid, t), 0)})' for sid in nl) or '-'} | "
+                 f"{', '.join(f'{sid} ({p(topic_score(S, sid, t), 0)})' for sid in wl) or '-'} |")
+    o.append("")
+    for t in class_wide:
+        o.append(f"- **{t}** is a whole-class topic: the class scores {p(score_of(t))} and {p(share_below[t], 0)} of students are below "
+                 f"{int(WEAK_TOPIC_BELOW * 100)}%. A class-level response (review, extra practice) fits better than picking students.")
     o.append("")
 
     # --- pending

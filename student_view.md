@@ -23,7 +23,7 @@ A topic is listed here when you scored below 60% on at least 8 points. They are 
 | hashing | 15.4% | 81.4% | 5 |
 | stacks and queues | 18.8% | 78.7% | 5 |
 | recursion | 11.1% | 60.3% | 6 |
-| trees | 50.0% | 77.7% | 4 |
+| trees | 42.9% | 69.1% | 4 |
 | arrays | 54.5% | 78.3% | 4 |
 
 ### Hashing: 15.4% against a class average of 81.4%
@@ -48,12 +48,12 @@ A topic is listed here when you scored below 60% on at least 8 points. They are 
 - quiz5 question 2: you answered A, the key is B (class got 65.2%)
 - quiz5 question 3: you answered A, the key is D (class got 58.7%)
 
-### Trees: 50.0% against a class average of 77.7%
+### Trees: 42.9% against a class average of 69.1%
 
 - midterm question 4: you answered B, the key is D (class got 78.3%)
 - midterm question 8 (written): 4 of 5 points (class got 74.3%)
-- quiz3 question 4: you answered C, the key is B (class got 17.4%). Note: the answer key (B) is probably wrong: most of the class chose C, so this topic is judged without it
-- With that question counted you scored 42.9% (6 of 14 points); without it 50.0% (6 of 12).
+- quiz3 question 4: you answered C, the key is B (class got 17.4%). Note: the answer key (B) is being checked: most of the class chose C; it is counted as it stands
+- This topic includes a question whose answer key is being checked. Counted as it stands you scored 42.9% (6 of 14 points); if that question is dropped after the check, 50.0% (6 of 12).
 
 ### Arrays: 54.5% against a class average of 78.3%
 

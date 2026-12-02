@@ -8,6 +8,7 @@ the page comes from those tables; nothing is typed in by hand. The same code can
 student ID, but the one submitted is for s1018.
 """
 import csv
+import math
 import sys
 from collections import defaultdict
 from datetime import datetime
@@ -21,11 +22,11 @@ DB_PATH = HERE / "data" / "gradebook.duckdb"
 # How "weak" is defined (written down in professor_view.md and REPORT.md too).
 WEAK_BELOW = 0.60      # a topic is weak if the student scored below 60% ...
 MIN_POINTS = 8         # ... on at least this many points
-THIN_QUESTIONS = 3     # fewer questions than this is too little evidence to say anything
+THIN_SHARE = 0.5       # fewer questions than this share of the course average per topic (rounded up) is too little evidence
 
-# Questions whose answer key looks wrong. Their topic is shown with and without them, and the
-# topic is judged without them.
-SUSPECT_QUESTIONS = {"quiz3_q4": "the answer key (B) is probably wrong: most of the class chose C"}
+# Questions whose answer key looks wrong. They are counted as scored (whether the key is wrong is the
+# professor's call), flagged on the page, and the topic is also shown without them.
+SUSPECT_QUESTIONS = {"quiz3_q4": "the answer key (B) is being checked: most of the class chose C"}
 
 
 def read_csv(name):
@@ -62,6 +63,8 @@ def build(student_id):
     titles = dict(con.execute("SELECT assessment_id, title FROM assessments").fetchall())
     due = dict(con.execute("SELECT assessment_id, due_at FROM assessments").fetchall())
     all_topics = [r[0] for r in con.execute("SELECT DISTINCT topic FROM questions ORDER BY topic").fetchall()]
+    n_questions = con.execute("SELECT COUNT(*) FROM questions").fetchone()[0]
+    THIN_QUESTIONS = math.ceil(round(THIN_SHARE * n_questions / len(all_topics), 9))   # 3 on this course
     q_topics = defaultdict(set)
     for aid, topic in con.execute("SELECT assessment_id, topic FROM questions").fetchall():
         q_topics[aid].add(topic)
@@ -94,19 +97,20 @@ def build(student_id):
         if not d or d["s_poss_all"] == 0:
             topics.append(dict(topic=topic, status="not assessed yet"))
             continue
-        s = d["s_pts_clean"] / d["s_poss_clean"] if d["s_poss_clean"] else None
-        c = d["c_pts_clean"] / d["c_poss_clean"] if d["c_poss_clean"] else None
-        nq = int(d["s_nq_clean"])
+        s = d["s_pts_all"] / d["s_poss_all"]
+        c = d["c_pts_all"] / d["c_poss_all"]
+        nq = int(d["s_nq_all"])
         if nq < THIN_QUESTIONS:
             status = "too little evidence"
-        elif s < WEAK_BELOW and d["s_poss_clean"] >= MIN_POINTS:
+        elif s < WEAK_BELOW and d["s_poss_all"] >= MIN_POINTS:
             status = "weak"
         else:
             status = "on track"
         topics.append(dict(
             topic=topic, status=status, s=s, c=c, gap=(c - s) if c is not None and s is not None else None,
             s_pts=d["s_pts_all"], s_poss=d["s_poss_all"], c_all=d["c_pts_all"] / d["c_poss_all"], nq=int(d["s_nq_all"]),
-            s_all=d["s_pts_all"] / d["s_poss_all"], s_pts_clean=d["s_pts_clean"], s_poss_clean=d["s_poss_clean"],
+            s_all=d["s_pts_all"] / d["s_poss_all"],
+            s_clean=(d["s_pts_clean"] / d["s_poss_clean"]) if d["s_poss_clean"] else 0.0, s_pts_clean=d["s_pts_clean"], s_poss_clean=d["s_poss_clean"],
             has_suspect=d["s_poss_all"] != d["s_poss_clean"]))
 
     weak = sorted([x for x in topics if x["status"] == "weak"], key=lambda x: -x["gap"])
@@ -151,14 +155,15 @@ def build(student_id):
                 else:
                     line = f"- {aid} question {num} (written): {int(score)} of {int(points)} points (class got {pct(cls)})"
                 if qid in SUSPECT_QUESTIONS:
-                    line += f". Note: {SUSPECT_QUESTIONS[qid]}, so this topic is judged without it"
+                    line += f". Note: {SUSPECT_QUESTIONS[qid]}; it is counted as it stands"
                 out.append(line)
-            n_missed = sum(1 for m in mine if m[1] == x["topic"] and m[3] < m[2] and m[0] not in SUSPECT_QUESTIONS)
+            n_missed = sum(1 for m in mine if m[1] == x["topic"] and m[3] < m[2])
             if n_missed == 1:
                 out.append("- This score comes from a single missed question, so one more correct answer would change it a lot.")
             if x["has_suspect"]:
-                out.append(f"- With that question counted you scored {pct(x['s_all'])} ({int(x['s_pts'])} of {int(x['s_poss'])} points); "
-                           f"without it {pct(x['s'])} ({int(x['s_pts_clean'])} of {int(x['s_poss_clean'])}).")
+                out.append(f"- This topic includes a question whose answer key is being checked. Counted as it stands you scored "
+                           f"{pct(x['s_all'])} ({int(x['s_pts'])} of {int(x['s_poss'])} points); if that question is dropped after the "
+                           f"check, {pct(x['s_clean'])} ({int(x['s_pts_clean'])} of {int(x['s_poss_clean'])}).")
             out.append("")
     else:
         out.append("No topic is below that line.\n")

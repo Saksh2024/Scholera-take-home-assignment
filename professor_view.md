@@ -1,0 +1,80 @@
+# CS 115: what the gradebook says
+
+For the professor. Based on the export of 20 November 2026, 12:00 UTC; all numbers are current grades, not final ones. Every number is built from `grades.csv`, `grade_items.csv` and the gradebook export by `professor_view.py`.
+
+## In short
+
+- 47 students are graded; the class mean is 76.03 and the median 75.93 (range 52.3 to 94.8).
+- **12 grades are provisional** because some work is not graded yet (midterm question 9 for 5 students, hw3 for 7). Counting that work as 0 would lower 12 grades, by up to 11.53 points. See the last section.
+- Struggling topics: recursion, trees; focus list: recursion, trees, arrays.
+- **Answer key to check:** `quiz3_q4` (only 17% chose the key, B; 78% chose C).
+- 11 students need help under the definition below (4 by grade alone).
+
+## Definitions used
+
+- **Evidence:** only graded answers count. A topic needs at least 3 graded questions, otherwise it is "too little evidence" (the course averages 4.4 questions per assessed topic).
+- **Struggling topic:** the class scores below 70% on it. In addition the lowest third of topics (3 of 7) are always listed as a focus list, so there is something to act on even if every topic is above the line.
+- **Student who needs help:** the current grade is below 60, or the student scores below 60% on at least 3 topics (topics with 3 or more of their graded questions; the suspect `quiz3_q4` is left out). The list always holds at least the lowest 10% of students (5 of 47): if fewer qualify, the lowest grades are added. Missing work is not a separate rule: a missing item is already a 0, so it already lowers the current grade.
+
+## Topics
+
+Class score on graded answers, split by where the question appeared. Quizzes are all multiple choice; the midterm has multiple-choice (objective) and written questions.
+
+| Topic | Class score | Graded questions | Quizzes | Midterm objective | Midterm written | Status |
+|---|---|---|---|---|---|---|
+| recursion | 60.3% | 6 | 63.6% | 60.9% | 53.7% | struggling |
+| trees | 69.1% | 4 | 51.1% | 78.3% | 74.3% | struggling |
+| heaps | 78.3% | 1 | 78.3% | - | - | too little evidence |
+| arrays | 78.3% | 4 | 78.4% | 78.3% | - | focus (above the line) |
+| stacks and queues | 78.7% | 5 | 76.1% | 80.4% | 80.0% | ok |
+| linked lists | 79.5% | 6 | 76.7% | 82.6% | 80.9% | ok |
+| hashing | 81.4% | 5 | 81.9% | 80.4% | - | ok |
+| big-o | 83.0% | 4 | 83.0% | - | - | ok |
+| sorting | | 0 | | | | not assessed yet |
+
+- **trees** is 69.1% counting every graded question and 77.7% without `quiz3_q4`. It stays flagged because the answer key is only probably wrong; if the key is fixed it should drop off the list.
+- **recursion** has 5 answers not graded yet (midterm question 9). They are not in the score above; once graded the score will be between 58.5% and 61.5%, so it is struggling either way.
+
+Midterm questions: objective 76.8% against written 72.7% overall. Topics with both: linked lists 82.6% objective, 80.9% written; recursion 60.9% objective, 53.7% written; stacks and queues 80.4% objective, 80.0% written; trees 78.3% objective, 74.3% written. Written scores are lower in every one of these topics.
+
+## Does anything in the course look wrong?
+
+1. **`quiz3_q4` answer key.** Of 46 graded answers, 8 chose B (the key), 36 chose C, 1 A and 1 D. It is the only multiple-choice question of 31 where most students picked a wrong answer. If C were also accepted, 27 grades would rise (by up to 2.15 points, 1.57 on average) and trees would no longer be flagged. Worth checking the key and the question wording.
+2. **The midterm skips 3 of 9 topics** (big-o, heaps, sorting), so those are only measured by quizzes. Trees is 8.0% of the quiz points so far but 20% of the midterm, so the topic weighs very differently in the two.
+3. **Duplicate rows from regrades.** 6 regrades are in the data; each left both the old and the new answer row in `responses` (6 extra rows, all on the midterm). Adding up every row would double count them; the grades use the newest row. Ignoring the regrades would change 5 grades by 0.6 points.
+4. **2 test accounts are enrolled as active students** and have perfect scores on every assignment. They are left out of every grade and average here. Including them would raise the assignment averages: hw1 80.4 to 81.2, hw2 78.2 to 79.1, hw3 80.0 to 81.0.
+5. **Late penalty.** It lowers 15 grades (up to 6.0 points); nobody is near the 50% cap.
+6. **3 students dropped** in October, after scoring 42 to 44 on hw1 (class average there 80.4). They get no grade and are not in any figure above.
+
+## Students who need help
+
+11 of 47 students meet the definition (the safety net of 5 was not needed). Lowest grade first. A `*` marks a provisional grade. "Missing" is the number of items not handed in and counted as 0.
+
+| Student | Section | Grade | Why | Topics below 60% | Missing |
+|---|---|---|---|---|---|
+| Daniel Liu (s1010) | A | 52.30 | grade 52.30 is below 60; below 60% on 4 topics | big-o, linked lists, recursion, trees | 0 |
+| Dev Iyer (s1018) | A | 52.90* | grade 52.90 is below 60; below 60% on 5 topics | arrays, hashing, recursion, stacks and queues, trees | 0 |
+| Ama Silva (s1017) | A | 55.97 | grade 55.97 is below 60; below 60% on 5 topics | arrays, hashing, recursion, stacks and queues, trees | 0 |
+| Aarav Boateng (s1028) | B | 59.38* | grade 59.38 is below 60; below 60% on 5 topics | arrays, big-o, hashing, recursion, stacks and queues | 0 |
+| Ravi Adeyemi (s1042) | B | 62.50 | below 60% on 4 topics | arrays, recursion, stacks and queues, trees | 0 |
+| Emma Cohen (s1021) | A | 63.07 | below 60% on 4 topics | hashing, linked lists, recursion, stacks and queues | 0 |
+| Layla Vega (s1045) | C | 64.07 | below 60% on 3 topics | arrays, linked lists, trees | 0 |
+| Jonah Weiss (s1025) | B | 65.53 | below 60% on 4 topics | arrays, hashing, linked lists, trees | 0 |
+| Yuki Khan (s1008) | A | 68.33 | below 60% on 3 topics | big-o, linked lists, trees | 0 |
+| Rosa Owusu (s1024) | A | 69.20* | below 60% on 3 topics | arrays, big-o, recursion | 0 |
+| Maya Sato (s1027) | B | 75.00* | below 60% on 4 topics | big-o, recursion, stacks and queues, trees | 0 |
+
+## Work still to be graded
+
+A submission with any ungraded part is left out of the grade, not counted as 0, so these grades are provisional and will move when you grade them.
+
+| Item | Students | Effect |
+|---|---|---|
+| hw3 | s1013, s1018, s1019, s1024, s1034, s1040, s1041 (7) | the assignment is left out of the assignment score |
+| midterm | s1001, s1009, s1012, s1027, s1028 (5) | the whole midterm is left out; their grade is based on quizzes and assignments only, and recursion statistics are missing 5 answers |
+
+If all of this work were counted as 0 instead, 12 grades would fall (by up to 11.53 points) and the class mean would move from 76.03 to 74.42. The syllabus says to leave it out, which is what the grades do.
+
+---
+
+Names and grades appear on this page because it is for the instructor. Scores are points earned over points available.
